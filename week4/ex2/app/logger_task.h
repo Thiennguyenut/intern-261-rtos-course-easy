@@ -28,4 +28,7 @@ void logger_task(void *argument);
 
 void logger_task_init(void);
 
+/* Gửi buf qua USART1 bằng DMA, chờ gửi xong. Dùng chung cho logger_task
+ * (khối nhị phân) và measure_task (dòng stats), có mutex nên không chồng nhau. */
+void uart_send(const uint8_t *buf, uint16_t len);
 #endif /* LOGGER_TASK_H */

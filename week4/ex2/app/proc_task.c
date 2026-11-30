@@ -76,5 +76,6 @@ void proc_task(void *argument)
             n = 0;
         }
         /* t2: xử lý xong mẫu. */
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
     }
 }

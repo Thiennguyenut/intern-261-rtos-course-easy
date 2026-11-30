@@ -3,6 +3,9 @@
 
 #include <stdint.h>
 
+/* 1 = tạo noise_task (đo tải cao nhất), 0 = chạy bình thường. */
+#define NOISE_ENABLE  1
+
 /* Same DWT CYCCNT time base pattern as week3/ex4 runtime_stats.c -- reuse
  * it, do not invent a second mechanism. */
 void measure_timer_init(void);

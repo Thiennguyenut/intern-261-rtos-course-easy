@@ -20,11 +20,15 @@ log_block_t log_blocks[2];
 volatile uint8_t log_block_busy[2];
 
 static SemaphoreHandle_t uart_done;
+static SemaphoreHandle_t uart_mutex;   /* logger và measure dùng chung USART1 */
 
 void logger_task_init(void)
 {
     uart_done = xSemaphoreCreateBinary();
     configASSERT(uart_done != NULL);
+
+    uart_mutex = xSemaphoreCreateMutex();
+    configASSERT(uart_mutex != NULL);
 }
 
 /* HAL gọi trong USART1_IRQHandler (NVIC 8) khi byte cuối đã ra khỏi chân TX. */
@@ -52,6 +56,15 @@ static uint16_t crc16_ccitt(const uint8_t *data, uint32_t len)
     return crc;
 }
 
+void uart_send(const uint8_t *buf, uint16_t len)
+{
+    xSemaphoreTake(uart_mutex, portMAX_DELAY);
+    if (HAL_UART_Transmit_DMA(&huart1, (uint8_t *)buf, len) == HAL_OK) {
+        (void)xSemaphoreTake(uart_done, pdMS_TO_TICKS(UART_DONE_TIMEOUT_MS));
+    }
+    xSemaphoreGive(uart_mutex);
+}
+
 void logger_task(void *argument)
 {
     (void)argument;
@@ -69,9 +82,7 @@ void logger_task(void *argument)
         b->crc     = crc16_ccitt((const uint8_t *)b->s, sizeof b->s);
 
         /* DMA tự đẩy 1032 B ra UART, CPU rảnh trong 89,58 ms. */
-        if (HAL_UART_Transmit_DMA(&huart1, (uint8_t *)b, sizeof *b) == HAL_OK) {
-            (void)xSemaphoreTake(uart_done, pdMS_TO_TICKS(UART_DONE_TIMEOUT_MS));
-        }
+        uart_send((const uint8_t *)b, sizeof *b);
 
         /* Gửi xong mới trả block cho proc_task ghi lại. */
         log_block_busy[idx] = 0U;

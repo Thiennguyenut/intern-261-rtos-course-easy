@@ -57,6 +57,8 @@ void sampler_timer_callback(void)
         return;
     }
 
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);     /* t0: mẫu đã vào RAM */
+
     /* BUG (seeded, you must find and fix this): xQueueSend() is the
      * task-context API. Calling it from an ISR is undefined behavior --
      * it can call the scheduler directly instead of deferring via
